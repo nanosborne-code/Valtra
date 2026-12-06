@@ -484,7 +484,7 @@
         <div class="seg" id="rateSeg" style="flex:1"><button data-v="0.9">Slower</button><button data-v="0.96" class="on">Natural</button><button data-v="1.05">Brisk</button></div>
         <button class="jump" id="testVoice" style="border:1px solid #d5d8cf;background:#fafaf7;border-radius:8px;padding:0 10px;font:inherit;font-size:12px;cursor:pointer;margin:0">▶ Test</button>
       </div>
-      <p style="margin:6px 0 0;font-size:12px">Bold = higher-quality voice. Edge's “Natural” voices and Safari's “Premium” voices sound most human.</p>
+      <p style="margin:6px 0 0;font-size:12px">Default: <b>Aaron</b> (Mac). Without it: Google US English, then the best voice available. Use the same voice in every session.</p>
       <label class="row">Jump to screen</label>
       <div class="jump">
         <button data-go="idle">1 Tap in</button>
@@ -528,7 +528,7 @@
     eero:{ name:'Eero', init:'E', layout:'Guided', lang:'English', sets:'0 yet, learning', level:'new',
       voiceLang:'en-US' }
   };
-  const state = { op:'aino', len:'full', voice:true, noteDone:false, chosenNote:null, voiceName:'Google US English', rate:0.96, sr:'off' };
+  const state = { op:'aino', len:'full', voice:true, noteDone:false, chosenNote:null, voiceName:'Aaron', voicePicked:false, rate:0.96, sr:'off' };
   let timers = [];
   function clearTimers(){ timers.forEach(clearTimeout); timers=[]; try{speechSynthesis.cancel()}catch(e){} }
   function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
@@ -590,7 +590,8 @@
   const NATURAL = /natural|neural|premium|enhanced|online|siri/i;
   function rankVoice(v){
     let r = 0;
-    if (v.name === 'Google US English') r += 1000;   // team default voice
+    if (v.name === 'Aaron') r += 2000;               // team default voice (Mac)
+    if (v.name === 'Google US English') r += 1000;   // fallback where Aaron isn't installed (Chrome)
     if (NATURAL.test(v.name)) r += 100;
     if (/Aria|Jenny|Ava|Samantha|Zoe|Libby|Sonia|Google US English|Google UK English Female/i.test(v.name)) r += 40;
     if (/^en[-_]US/i.test(v.lang)) r += 10; else if (/^en/i.test(v.lang)) r += 5;
@@ -635,7 +636,7 @@
     if(!vs.length){ sel.innerHTML = '<option>Browser default</option>'; return; }
     sel.innerHTML = vs.map(v=>'<option'+(NATURAL.test(v.name)?' style="font-weight:700"':'')+'>'+v.name+'</option>').join('');
     // "Google US English" only exists in Chrome; elsewhere show the voice actually used
-    if(!vs.some(v=>v.name===state.voiceName)) state.voiceName = vs[0].name;
+    if(!state.voicePicked || !vs.some(v=>v.name===state.voiceName)) state.voiceName = vs[0].name;
     sel.value = state.voiceName;
   }
   try{ speechSynthesis.onvoiceschanged = fillVoices; }catch(e){}
@@ -1067,7 +1068,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
     const open=document.getElementById('m-eod').classList.contains('on');
     if(!open && state.view==='pins' && P.phase==='drive'){ setT(700,345,0); later(arrive, 1800); }
   }).observe(document.getElementById('m-eod'), {attributes:true, attributeFilter:['class']});
-  document.getElementById('voiceSel').addEventListener('change', e=>{ state.voiceName = e.target.value; });
+  document.getElementById('voiceSel').addEventListener('change', e=>{ state.voiceName = e.target.value; state.voicePicked = true; });
   document.getElementById('testVoice').addEventListener('click', ()=>{ const was=state.voice; state.voice=true; speak("Morning! Here's how I sound today.", 'orb'); state.voice=was; });
   fillVoices();
 

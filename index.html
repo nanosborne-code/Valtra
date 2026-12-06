@@ -22,8 +22,7 @@
   .back:hover{text-decoration:underline}
 
   /* Stage */
-  .stage{display:grid;grid-template-columns:1fr 250px;gap:16px}
-  @media (max-width:900px){.stage{grid-template-columns:1fr}}
+  .stage{display:block}
   .cab{background:#2b2f31;border-radius:22px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
   .screenWrap{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:12px;background:#111}
   .screen{position:absolute;left:0;top:0;width:1000px;height:625px;transform-origin:0 0}
@@ -48,7 +47,15 @@
   .dash .hint{font-size:13px;color:#9aa09a}
 
   /* Wizard panel */
-  .wizard{color:var(--ink);background:#fff;border-radius:16px;padding:16px;font-size:14px;align-self:start;border:1px solid #dde0d6}
+  /* Facilitator panel = "Prototype settings" drawer, hidden from participants until opened */
+  .wizard{color:var(--ink);background:#fff;font-size:14px;position:fixed;top:0;right:0;bottom:0;width:300px;max-width:90vw;overflow-y:auto;padding:16px 16px 24px;border-left:1px solid #dde0d6;box-shadow:-10px 0 30px rgba(0,0,0,.25);z-index:50;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+  .wizard.open{transform:none;visibility:visible;transition:transform .25s ease}
+  .wizHead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .wizHead h3{flex:1}
+  .wizClose{border:1px solid #d5d8cf;background:#fafaf7;border-radius:8px;width:32px;height:32px;font:inherit;font-size:16px;cursor:pointer}
+  .gear{position:fixed;top:10px;right:10px;z-index:40;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.6);color:#6b7166;font-size:17px;line-height:1;cursor:pointer;opacity:.45}
+  .gear:hover,.gear:focus-visible{opacity:1}
+  .wizKbd{font-size:12px;color:var(--muted);margin:0 0 10px}
   .wizard h3{margin:0 0 4px;font-size:15px}
   .wizard p{margin:0 0 12px;color:var(--muted);font-size:13px}
   .wizard label.row{display:block;font-weight:600;margin:12px 0 6px;font-size:13px}
@@ -455,9 +462,11 @@
       </div>
     </div>
 
-    <aside class="wizard">
-      <h3>Facilitator panel</h3>
-      <p>For the person running the session. Keep it hidden from participants.</p>
+    <button class="gear" id="gearBtn" aria-label="Prototype settings" title="Prototype settings (Shift+S)" aria-controls="settings" aria-expanded="false">⚙</button>
+    <aside class="wizard" id="settings" role="dialog" aria-label="Prototype settings">
+      <div class="wizHead"><h3>Prototype settings</h3><button class="wizClose" id="wizClose" aria-label="Close settings">✕</button></div>
+      <p>Moderator controls. Hidden from participants until you open them.</p>
+      <p class="wizKbd">Open or close: ⚙ top right, or <b>Shift+S</b>. <b>Esc</b> closes.</p>
       <label class="row">Welcome length</label>
       <div class="seg" id="lenSeg"><button data-v="short">Short</button><button data-v="full" class="on">Full</button></div>
       <label class="row">Voice</label>
@@ -1006,6 +1015,17 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   }
   document.getElementById('saveNote').onclick = ()=>finish(true);
   document.getElementById('saveNoNote').onclick = ()=>finish(false);
+
+  // ---------- prototype settings drawer (moderator only) ----------
+  const wiz=document.getElementById('settings'), gearBtn=document.getElementById('gearBtn');
+  function setWiz(open){ wiz.classList.toggle('open', open); gearBtn.setAttribute('aria-expanded', open); if(open) document.getElementById('wizClose').focus(); }
+  gearBtn.addEventListener('click', ()=>setWiz(!wiz.classList.contains('open')));
+  document.getElementById('wizClose').addEventListener('click', ()=>{ setWiz(false); gearBtn.focus(); });
+  document.addEventListener('keydown', e=>{
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'');
+    if(e.key==='Escape' && wiz.classList.contains('open')){ setWiz(false); gearBtn.focus(); }
+    else if(!typing && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key==='S'||e.key==='s')){ e.preventDefault(); setWiz(!wiz.classList.contains('open')); }
+  });
 
   // wizard toggles
   function seg(id, key, map){

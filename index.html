@@ -194,6 +194,12 @@
   #ps .pbubble{position:absolute;left:700px;top:80px;width:550px;background:#f5f4ee;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:2}
   #ps .pbubble p{margin:0;font-size:22px;line-height:1.35;font-weight:500}
   #ps .pbubble .src{font-size:16px;color:#5d6359;margin-top:6px}
+  #ps .pnoteCard{position:absolute;right:24px;bottom:104px;width:360px;background:#f5f4ee;border-left:6px solid #e8b04a;border-radius:12px;padding:12px 14px;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  #ps .pnoteCard h4{margin:0 0 4px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#5d6359}
+  #ps .pnoteCard p{margin:0 0 8px;font-size:19px}
+  #ps .pnoteCard .noteBtns{display:flex;gap:8px}
+  #ps .pnoteCard button{font:inherit;cursor:pointer;min-height:44px;width:auto;padding:0 14px;font-size:17px;font-weight:700;border-radius:10px;border:2px solid #c8c6b8;background:#e4e2d6;color:#23272a}
+  #ps .pnoteCard button.p{background:#f2b01e;border-color:#23272a}
   #ps .peod{position:absolute;right:24px;bottom:24px;font:inherit;font-size:22px;font-weight:700;background:#fff;border:2px solid #23272a;border-radius:12px;padding:14px 22px;cursor:pointer;z-index:2}
   /* voice replies */
   .micPill{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:20px;border:2px solid #f2b01e;background:#2f3437;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
@@ -281,7 +287,7 @@
                 <div class="chk"><div class="tick">✓</div>Seat &amp; mirrors<span class="val">Your position</span></div>
                 <div class="chk"><div class="tick">✓</div>Display layout<span class="val" id="lv-layout">Compact</span></div>
                 <div class="chk"><div class="tick">✓</div>Language<span class="val" id="lv-lang">English</span></div>
-                <div class="chk"><div class="tick">✓</div>Saved action sets<span class="val" id="lv-sets">2 for Field 7</span></div>
+                <div class="chk"><div class="tick">✓</div>Saved action sets<span class="val" id="lv-sets">1 for Field 7 · Enter Field</span></div>
                 <div class="chk"><div class="tick">✓</div>Today's assignment<span class="val">From fleet manager</span></div>
               </div>
             </section>
@@ -410,6 +416,7 @@
                       <button class="opt">🎙 Record a voice note (they'll hear your voice)</button>
                       <button class="opt">“Seeder X needs a refill, about 20% left.”</button>
                       <button class="opt">“North headland is wet, enter from the east.”</button>
+                      <button class="opt">“All good, nothing to report.”</button>
                     </div>
                   </div>
                 </div>
@@ -519,7 +526,7 @@
 
   // ---------- data ----------
   const OPS = {
-    aino:{ name:'Aino', init:'A', layout:'Compact', lang:'English', sets:'2 for Field 7', level:'exp',
+    aino:{ name:'Aino', init:'A', layout:'Compact', lang:'English', sets:'1 for Field 7 · Enter Field', level:'exp',
       voiceLang:'en-US' },
     eero:{ name:'Eero', init:'E', layout:'Guided', lang:'English', sets:'0 yet, learning', level:'new',
       voiceLang:'en-US' }
@@ -655,7 +662,8 @@
   const OPTS={
     en:{brief:['Start','Full plan','Later'],plan:['Start','Refill first','Back'],offer:['Preview','Not now','Why here'],preview:['Apply','Back'],applied:['Done','Undo'],prompt:['Save','Not now'],review:['Save','Cancel'],info:['Preview','Close'],infoPreview:['Back'],eod:['Record a note','Send','Not now']}
   };
-  function ctxKey(){ if(document.getElementById('m-eod').classList.contains('on')) return 'eod'; if(state.view==='pins'){ if(P.card==='offer'&&P.info) return 'info'; if(P.card==='preview'&&P.from==='info') return 'infoPreview'; return P.card||null; } return state.view; }
+  function cardKey(){ if(P.card==='offer'&&P.info) return 'info'; if(P.card==='preview'&&P.from==='info') return 'infoPreview'; return P.card||null; }
+  function ctxKey(){ if(document.getElementById('m-eod').classList.contains('on')) return 'eod'; if(state.view==='pins') return cardKey(); return state.view; }
   function optsFor(k){ return k ? (OPTS.en[k]||null) : null; }
   function sayHtml(k){ const o=optsFor(k); if(!o) return ''; const q=o.map(x=>'<b>“'+x+'”</b>'); return 'Say '+(q.length>1? q.slice(0,-1).join(', ')+' or '+q[q.length-1] : q[0]); }
   function spokenOpts(k){ const o=optsFor(k); if(!o||state.sr==='off') return ''; return ' You can say '+(o.length>1? o.slice(0,-1).join(', ')+', or '+o[o.length-1] : o[0])+'.'; }
@@ -811,11 +819,23 @@
   function pReset(){ P={phase:'drive',card:null,rid:'A',why:false,from:'offer',info:false,applied:{},saved:false,name:'Field setup',scope:'loc',toast:null,msg:null}; }
   pReset();
   function isExp(){ return OPS[state.op].level==='exp'; }
+  // A routine is only offered with Apply where it belongs; elsewhere its pin opens a preview-only view
+  function atLoc(id){ return id==='A' ? P.phase==='arrived' : (P.phase==='boundary' || P.scope==='any'); }
+  function infoText(id){
+    if(id==='B') return P.scope==='any'
+      ? 'Saved for any field with Seeder X. It will be offered whenever you start work in a field with it.'
+      : 'Saved for this location. It will be offered next time you arrive here with Seeder X.';
+    return isExp()
+      ? "Saved for the east entrance. It's offered when you arrive there with Seeder X."
+      : "Used by other operators at the east entrance. It's offered when you arrive there with Seeder X.";
+  }
   function rInfo(id){
     if(id==='A') return isExp()
       ? {cap:'Your saved routine for this location',meta:'2 actions · Used 4 times by you',q:'Use your entry setup for this entrance?',why:'You saved this for the east entrance with Seeder X. Less wheel slip here last season.'}
       : {cap:'Used by experienced operators here',meta:'2 actions · Used by 3 operators',q:'Use the setup other operators use here?',why:'Operators who seed Field 7 usually do this at the east entrance. It is only a suggestion; nothing changes until you apply it.'};
-    return {cap:'Your saved routine for this location',meta:'4 actions · Saved today',q:'Use your Field setup here?',why:'You saved this today at the south boundary with Seeder X.'};
+    return P.scope==='any'
+      ? {cap:'Your saved routine for Seeder X',meta:'4 actions · Saved today',q:'Use your Field setup here?',why:'You saved this today for any field with Seeder X.'}
+      : {cap:'Your saved routine for this location',meta:'4 actions · Saved today',q:'Use your Field setup here?',why:'You saved this today at the south boundary with Seeder X.'};
   }
   function tractorSvg(x,y,r){
     return `<g id="trk" style="transform:translate(${x}px,${y}px);transition:transform 1.6s ease-in-out"><g id="trkRot" style="transform:rotate(${r}deg);transition:transform .5s"><rect x="30" y="-17" width="46" height="34" rx="5" fill="#4b5155" stroke="#fff" stroke-width="3"/><path d="M26 0H30" stroke="#fff" stroke-width="5"/><circle r="27" fill="#23272a" stroke="#fff" stroke-width="4"/><path d="M-13 0L9 -13V13Z" fill="#fff"/></g><g transform="translate(0,50)"><rect x="-44" y="-14" width="88" height="28" rx="7" fill="#fff" opacity=".95"/><text y="6" text-anchor="middle" font-size="16" font-weight="700" fill="#23272a" font-family="Barlow,Arial,sans-serif">Seeder X</text></g></g>`;
@@ -839,7 +859,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   function actList(r,ap){return r.acts.map((t,i)=>`<div class="pact"><i>${i+1}</i>${t}${ap&&P.applied[P.rid]?`<em>${IC.ok.replace(/24/g,'20')}Applied</em>`:''}</div>`).join('');}
   function pCard(){
     const r=R[P.rid], c=P.card, inf=rInfo(P.rid);
-    if(c==='offer' && P.info) return `<h2>${esc(r.name)}</h2><div class="pctx">${r.ctx}</div><div class="pmeta">${inf.meta}</div><div class="pbody">Saved for this location. It will be offered next time you arrive here with Seeder X.</div><button class="p" data-p="preview">Preview</button><div class="prow"><button data-p="close">Close</button></div>`;
+    if(c==='offer' && P.info) return `<h2>${esc(r.name)}</h2><div class="pctx">${r.ctx}</div><div class="pmeta">${inf.meta}</div><div class="pbody">${infoText(P.rid)}</div><button class="p" data-p="preview">Preview</button><div class="prow"><button data-p="close">Close</button></div>`;
     if(c==='offer') return `<h2>${esc(r.name)}</h2><div class="pctx">${r.ctx}</div><div class="pmeta">${inf.meta}</div><div class="pq">${inf.q}</div>${P.why?`<div class="pwhy">${IC.info}<span>${inf.why}</span></div>`:''}<button class="p" data-p="preview">Preview</button><div class="prow"><button data-p="close">Not now</button><button data-p="why" aria-expanded="${P.why}">Why here?</button></div>`;
     if(c==='preview' && P.from==='info') return `<h2>${esc(r.name)}</h2><div class="pctx">Saved actions</div>${actList(r,false)}<div class="pnote">Preview only.</div><div class="prow"><button data-p="back">Back</button></div>`;
     if(c==='preview') return `<h2>${esc(r.name)}</h2><div class="pctx">Applying this routine will:</div>${actList(r,false)}<div class="pnote">Nothing changes until you press Apply routine. Demo only, no live controls. You can undo right after.</div><button class="p" data-p="apply">Apply routine</button><div class="prow"><button data-p="back">Back</button></div>`;
@@ -855,8 +875,9 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
       `<div class="phd"><b>Task: Seeding</b><span class="pchip">Field 7</span><span class="pchip t">Seeder X</span><span>${loc}</span><span class="sp"></span><button class="op" data-go="notme"><span class="av">${o.init}</span><span>${o.name}</span> ▾</button><span>${moving?'● Moving · 14 km/h':'● Stopped · 0 km/h'}</span></div>`+
       pMap()+
       (P.toast?`<div class="ptoast">${IC.ok}<span>${P.toast.text}</span>${P.toast.undo?'<button data-p="undo">Undo</button>':''}</div>`:'')+
-      (P.card?`<div class="pcard">${cap}${pCard()}<div class="psay">${sayHtml(P.card)}</div></div>`:'')+
+      (P.card?`<div class="pcard">${cap}${pCard()}<div class="psay">${sayHtml(cardKey())}</div></div>`:'')+
       (!P.card && P.msg ? `<div class="pbubble"><div class="orb${P.talk?' talk':''}" id="orb2"><i></i><i></i><i></i><i></i></div><div><p>${P.msg}</p><div class="src">${P.src||''}</div></div></div>`:'')+
+      (!state.noteDone && !P.card ? `<div class="pnoteCard"><h4>Handover note · Jari</h4><p>Left rear tire looked low.</p><div class="noteBtns"><button class="p" data-note="ok">Checked ✓</button><button data-note="report">Report</button></div></div>` : '')+
       `<button class="peod" data-go="eod">End of day</button>`;
   }
   function pToast(t){ P.toast=t; later(()=>{ P.toast=null; pDraw(); }, 6000); }
@@ -896,12 +917,12 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
       // At the entrance, bring the offer back so they can try again or decline (Not now carries on)
       if(P.phase==='arrived'){ P.card='offer'; P.why=false; pDraw(); ask('Okay, I put it back. Want to try it again?'); return; }
       P.card=null; speak('Okay, I put it back.', null); }
-    else if(a==='done'){ P.card=null; pDraw(); later(()=>{ if(!P.card) toBoundary(); }, 900); return; }
+    else if(a==='done'){ P.card=null; pDraw(); if(P.phase==='arrived') later(()=>{ if(!P.card && P.phase==='arrived') toBoundary(); }, 900); return; }
     else if(a==='prompt'){ if(!document.getElementById('v-pins').classList.contains('on')) toBoundary(); P.phase='boundary'; P.rid='B'; P.card='prompt'; ask('You made four changes here. Want to save them for next time?'); }
     else if(a==='review'){ P.card='review'; pDraw(); ask("Here's what you changed. Save it to your profile?"); return; }
     else if(a==='scope-loc') P.scope='loc';
     else if(a==='scope-any') P.scope='any';
-    else if(a==='save'){ const v=(document.getElementById('pnm')||{}).value; P.name=(v||'').trim()||'Field setup'; R.B.name=P.name; P.saved=true; P.card=null; P.msg=null; pToast({text:'Saved to your profile · '+(P.scope==='loc'?'this location':'any field with Seeder X')}); speak("Saved. I'll offer it next time you're here with Seeder X.", null); }
+    else if(a==='save'){ const v=(document.getElementById('pnm')||{}).value; P.name=(v||'').trim()||'Field setup'; R.B.name=P.name; P.saved=true; P.card=null; P.msg=null; pToast({text:'Saved to your profile · '+(P.scope==='loc'?'this location':'any field with Seeder X')}); speak(P.scope==='any' ? "Saved. I'll offer it whenever you're working a field with Seeder X." : "Saved. I'll offer it next time you're here with Seeder X.", null); }
     else if(a==='return'){ if(!P.saved){ P.saved=true; R.B.name=P.name; } if(!document.getElementById('v-pins').classList.contains('on')){ show('pins'); } P.phase='boundary'; P.rid='B'; P.why=false; P.info=false; P.from='offer'; P.card='offer'; ask('Welcome back to the south boundary. Use your field setup?'); }
     pDraw();
   }
@@ -920,6 +941,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   function resolveNote(msg){
     state.noteDone = true;
     document.getElementById('noteBtns').innerHTML='<div class="resolved">'+msg+'</div>';
+    if(state.view==='pins'){ pToast({text:msg}); pDraw(); }
   }
 
   // ---------- events ----------
@@ -929,7 +951,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
 
   document.addEventListener('click', e=>{
     const pp = e.target.closest('[data-p]'); if(pp){ pAct(pp.dataset.p); return; }
-    const pin = e.target.closest('[data-pin]'); if(pin){ P.rid=pin.dataset.pin; P.card='offer'; P.info=(P.rid==='B'); P.from='offer'; P.why=false; P.toast=null; pDraw(); return; }
+    const pin = e.target.closest('[data-pin]'); if(pin){ if(P.phase==='drive') return; /* offers only appear when stopped */ P.rid=pin.dataset.pin; P.card='offer'; P.info=(P.rid==='B') || !atLoc(P.rid); P.from='offer'; P.why=false; P.toast=null; pDraw(); return; }
     const n = e.target.closest('[data-note]');
     if(n && n.dataset.note==='play'){ const was=state.voice; state.voice=true; speak("Hey, it's Jari. The left rear tire looked low when I parked. Worth a check before you go.", null, null, {pitch:0.8}); state.voice=was; return; }
     if(n){ if(n.dataset.note==='ok') resolveNote('✓ Marked checked · logged for fleet manager'); else document.getElementById('m-report').classList.add('on'); return; }
@@ -1006,7 +1028,8 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
       : 'Summary sent to your fleet manager. Your setup and routines are saved to your key.';
     const q = document.getElementById('doneQuote');
     if(withNote){
-      let note = state.chosenNote || '🎙 Voice note (0:08)';
+      // nothing picked = "All good" (as in the original Smart Key prototype), never a voice note that wasn't recorded
+      let note = state.chosenNote || '“All good, nothing to report.”';
       if(note.startsWith('🎙')) note = '🎙 Voice note (0:08), played in their own voice';
       q.style.display='block'; q.innerHTML = '<b>Tomorrow\'s welcome will include:</b><br>' + OPS[state.op].name + ' left a note: ' + note;
     } else q.style.display='none';
@@ -1043,6 +1066,10 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   document.getElementById('srSeg').addEventListener('click', ()=>{ if(state.sr==='off' && listening){ try{rec.stop()}catch(e){} } updatePill(); if(state.sr!=='off' && !SR) heard('<b>This browser has no speech recognition.</b> Use Chrome.', true); });
   document.getElementById('micPill').addEventListener('click', listen);
   new MutationObserver(updatePill).observe(document.getElementById('m-eod'), {attributes:true, attributeFilter:['class']});
+  new MutationObserver(()=>{
+    const open=document.getElementById('m-eod').classList.contains('on');
+    if(!open && state.view==='pins' && P.phase==='drive'){ setT(700,345,0); later(arrive, 1800); }
+  }).observe(document.getElementById('m-eod'), {attributes:true, attributeFilter:['class']});
   document.getElementById('voiceSel').addEventListener('change', e=>{ state.voiceName = e.target.value; });
   document.getElementById('testVoice').addEventListener('click', ()=>{ const was=state.voice; state.voice=true; speak("Morning! Here's how I sound today.", 'orb'); state.voice=was; });
   fillVoices();

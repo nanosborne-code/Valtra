@@ -974,6 +974,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
     const items=['Seeded Field 7 · 5 h 12 min (logged automatically)'];
     if(P.applied.A) items.push('Used “Enter Field” routine at the east entrance');
     if(P.saved) items.push('Saved a new routine: “'+esc(P.name)+'”');
+    if(P.applied.B) items.push('Used your “'+esc(R.B.name)+'” routine at the south boundary');
     items.push(state.noteDone ? 'Left rear tire checked (Jari\'s note)' : '<li class="open">Open: left rear tire note not checked</li>');
     document.getElementById('sumList').innerHTML = items.map(x=>x.startsWith('<li')?x:'<li>'+x+'</li>').join('');
     document.getElementById('m-eod').classList.add('on');

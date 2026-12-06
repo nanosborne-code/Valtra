@@ -48,7 +48,7 @@
   .dash .hint{font-size:13px;color:#9aa09a}
 
   /* Wizard panel */
-  .wizard{background:#fff;border-radius:16px;padding:16px;font-size:14px;align-self:start;border:1px solid #dde0d6}
+  .wizard{color:var(--ink);background:#fff;border-radius:16px;padding:16px;font-size:14px;align-self:start;border:1px solid #dde0d6}
   .wizard h3{margin:0 0 4px;font-size:15px}
   .wizard p{margin:0 0 12px;color:var(--muted);font-size:13px}
   .wizard label.row{display:block;font-weight:600;margin:12px 0 6px;font-size:13px}
@@ -66,6 +66,14 @@
   .view{position:absolute;inset:0;display:none}
   .view.on{display:block;animation:fade .35s ease}
   @keyframes fade{from{opacity:0}to{opacity:1}}
+  /* keyboard focus (from Jessie's prototype) */
+  button:focus-visible,input:focus-visible,select:focus-visible,[data-pin]:focus-visible{outline:3px solid #f2b01e;outline-offset:2px}
+  #ps button:focus-visible,#ps input:focus-visible{outline-color:#23272a}
+  /* respect "reduce motion" system setting */
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+  /* dark page around the cab (the in-cab screen keeps its own colours) */
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:#16181a;color:#e6e6e1}:root:not([data-theme="light"]) .top p{color:#a3a8a0}}
+  :root[data-theme="dark"] body{background:#16181a;color:#e6e6e1}:root[data-theme="dark"] .top p{color:#a3a8a0}
   .hdr{height:64px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:0 24px;font-size:19px}
   .hdr b{font-weight:700}
   .chip{background:var(--ink2);padding:6px 12px;border-radius:8px;font-weight:600;font-size:17px}
@@ -636,9 +644,9 @@
   }
   // What the operator can say on each screen (shown on screen, and spoken when voice replies are on)
   const OPTS={
-    en:{brief:['Start','Full plan','Later'],plan:['Start','Refill first','Back'],offer:['Preview','Not now','Why here'],preview:['Apply','Back'],applied:['Done','Undo'],prompt:['Save','Not now'],review:['Save','Cancel'],eod:['Record a note','Send','Not now']}
+    en:{brief:['Start','Full plan','Later'],plan:['Start','Refill first','Back'],offer:['Preview','Not now','Why here'],preview:['Apply','Back'],applied:['Done','Undo'],prompt:['Save','Not now'],review:['Save','Cancel'],info:['Preview','Close'],infoPreview:['Back'],eod:['Record a note','Send','Not now']}
   };
-  function ctxKey(){ if(document.getElementById('m-eod').classList.contains('on')) return 'eod'; if(state.view==='pins') return P.card||null; return state.view; }
+  function ctxKey(){ if(document.getElementById('m-eod').classList.contains('on')) return 'eod'; if(state.view==='pins'){ if(P.card==='offer'&&P.info) return 'info'; if(P.card==='preview'&&P.from==='info') return 'infoPreview'; return P.card||null; } return state.view; }
   function optsFor(k){ return k ? (OPTS.en[k]||null) : null; }
   function sayHtml(k){ const o=optsFor(k); if(!o) return ''; const q=o.map(x=>'<b>“'+x+'”</b>'); return 'Say '+(q.length>1? q.slice(0,-1).join(', ')+' or '+q[q.length-1] : q[0]); }
   function spokenOpts(k){ const o=optsFor(k); if(!o||state.sr==='off') return ''; return ' You can say '+(o.length>1? o.slice(0,-1).join(', ')+', or '+o[o.length-1] : o[0])+'.'; }
@@ -713,11 +721,11 @@
       if(!isNo && (has(alts,'start')||has(alts,'yes'))) return ok('Start now', ()=>document.querySelector('#v-plan [data-go=map]').click());
     } else if(state.view==='pins' && P.card){
       const c=P.card;
-      if(c==='offer'){ if(isNo) return ok('Not now', ()=>pAct('close'));
-        if(has(alts,'why')) return ok('Why here?', ()=>pAct('why'));
+      if(c==='offer'){ if(isNo) return ok(P.info?'Close':'Not now', ()=>pAct('close'));
+        if(!P.info && has(alts,'why')) return ok('Why here?', ()=>pAct('why'));
         if(has(alts,'preview')||has(alts,'yes')) return ok('Preview', ()=>pAct('preview')); }
       if(c==='preview'){ if(has(alts,'back')||isNo) return ok('Back', ()=>pAct('back'));
-        if(has(alts,'apply')||has(alts,'yes')) return ok('Apply routine', ()=>pAct('apply')); }
+        if(P.from!=='info' && (has(alts,'apply')||has(alts,'yes'))) return ok('Apply routine', ()=>pAct('apply')); }
       if(c==='applied'){ if(has(alts,'undo')) return ok('Undo', ()=>pAct('undo')); if(!isNo && (has(alts,'done')||has(alts,'yes'))) return ok('Done', ()=>pAct('done')); }
       if(c==='prompt'){ if(isNo) return ok('Not now', ()=>pAct('close'));
         if(has(alts,'save')||has(alts,'yes')) return ok('Review & save', ()=>pAct('review')); }
@@ -786,12 +794,12 @@
   };
   const R={
     A:{name:"Enter Field",acts:["Engage 4WD","Turn on differential lock"],ctx:"Field 7 · East entrance · Seeder X",x:640,y:300},
-    B:{name:"Field setup",acts:["Lower Seeder X to field position","Set rear hydraulic flow","Turn on work lights","Engage rear PTO"],ctx:"Field 7 · South boundary · Seeder X",x:330,y:560}
+    B:{name:"Field setup",acts:["Lower Seeder X to field position","Set rear hydraulic flow (demo)","Turn on work lights","Engage rear PTO (demo)"],ctx:"Field 7 · South boundary · Seeder X",x:330,y:560}
   };
   // Escape text the participant types (routine name) before it goes into the page
   function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   let P={};
-  function pReset(){ P={phase:'drive',card:null,rid:'A',why:false,from:'offer',applied:{},saved:false,name:'Field setup',scope:'loc',toast:null,msg:null}; }
+  function pReset(){ P={phase:'drive',card:null,rid:'A',why:false,from:'offer',info:false,applied:{},saved:false,name:'Field setup',scope:'loc',toast:null,msg:null}; }
   pReset();
   function isExp(){ return OPS[state.op].level==='exp'; }
   function rInfo(id){
@@ -822,9 +830,11 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   function actList(r,ap){return r.acts.map((t,i)=>`<div class="pact"><i>${i+1}</i>${t}${ap&&P.applied[P.rid]?`<em>${IC.ok.replace(/24/g,'20')}Applied</em>`:''}</div>`).join('');}
   function pCard(){
     const r=R[P.rid], c=P.card, inf=rInfo(P.rid);
-    if(c==='offer') return `<h2>${esc(r.name)}</h2><div class="pctx">${r.ctx}</div><div class="pmeta">${inf.meta}</div><div class="pq">${inf.q}</div>${P.why?`<div class="pwhy">${IC.info}<span>${inf.why}</span></div>`:''}<button class="p" data-p="preview">Preview</button><div class="prow"><button data-p="close">Not now</button><button data-p="why">Why here?</button></div>`;
-    if(c==='preview') return `<h2>${esc(r.name)}</h2><div class="pctx">Applying this routine will:</div>${actList(r,false)}<div class="pnote">Nothing changes until you press Apply. You can undo right after.</div><button class="p" data-p="apply">Apply routine</button><div class="prow"><button data-p="back">Back</button></div>`;
-    if(c==='applied') return `<h2>${esc(r.name)}</h2><div class="pban">${IC.ok}<span>Routine applied · ${r.acts.length} actions</span></div>${actList(r,true)}<button class="p" style="margin-top:8px" data-p="done">Done</button>`;
+    if(c==='offer' && P.info) return `<h2>${esc(r.name)}</h2><div class="pctx">${r.ctx}</div><div class="pmeta">${inf.meta}</div><div class="pbody">Saved for this location. It will be offered next time you arrive here with Seeder X.</div><button class="p" data-p="preview">Preview</button><div class="prow"><button data-p="close">Close</button></div>`;
+    if(c==='offer') return `<h2>${esc(r.name)}</h2><div class="pctx">${r.ctx}</div><div class="pmeta">${inf.meta}</div><div class="pq">${inf.q}</div>${P.why?`<div class="pwhy">${IC.info}<span>${inf.why}</span></div>`:''}<button class="p" data-p="preview">Preview</button><div class="prow"><button data-p="close">Not now</button><button data-p="why" aria-expanded="${P.why}">Why here?</button></div>`;
+    if(c==='preview' && P.from==='info') return `<h2>${esc(r.name)}</h2><div class="pctx">Saved actions</div>${actList(r,false)}<div class="pnote">Preview only.</div><div class="prow"><button data-p="back">Back</button></div>`;
+    if(c==='preview') return `<h2>${esc(r.name)}</h2><div class="pctx">Applying this routine will:</div>${actList(r,false)}<div class="pnote">Nothing changes until you press Apply routine. Demo only, no live controls. You can undo right after.</div><button class="p" data-p="apply">Apply routine</button><div class="prow"><button data-p="back">Back</button></div>`;
+    if(c==='applied') return `<h2>${esc(r.name)}</h2><div class="pban">${IC.ok}<span>Routine applied in demo · ${r.acts.length} actions</span></div>${actList(r,true)}<button class="p" style="margin-top:8px" data-p="done">Done</button>`;
     if(c==='prompt') return `<h2>Save this routine?</h2><div class="pbody">You made 4 changes here. Save them for the next time you use Seeder X at this spot?</div><button class="p" data-p="review">Review &amp; save</button><div class="prow"><button data-p="close">Not now</button></div>`;
     if(c==='review') return `<h2>Review &amp; save</h2><div class="pctx">4 changes you made here</div>${R.B.acts.map((t,i)=>`<div class="pact" style="min-height:44px;padding:6px 12px;font-size:18px"><i>${i+1}</i>${t}</div>`).join('')}<label for="pnm">Routine name</label><input id="pnm" value="${esc(P.name)}" maxlength="24"><label>Offer it</label><div class="pscope"><button class="${P.scope==='loc'?'on':''}" data-p="scope-loc">Here only</button><button class="${P.scope==='any'?'on':''}" data-p="scope-any">Any field, Seeder X</button></div><button class="p" style="margin-top:14px" data-p="save">Save to my profile</button><div class="prow"><button data-p="close">Cancel</button></div>`;
     return '';
@@ -853,7 +863,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   }
   function arrive(){
     if(!document.getElementById('v-pins').classList.contains('on')){ clearTimers(); pReset(); show('pins'); }
-    P.phase='arrived'; P.card='offer'; P.rid='A'; P.why=false; pDraw();
+    P.phase='arrived'; P.card='offer'; P.rid='A'; P.why=false; P.info=false; P.from='offer'; pDraw();
     ask(isExp() ? "You're at the east entrance. Want your usual entry setup?" : "You're at the east entrance. Most operators use a quick setup here. Want to preview it?");
   }
   function toBoundary(){
@@ -867,12 +877,12 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   function pAct(a){
     const r=R[P.rid];
     if(a==='why') P.why=!P.why;
-    else if(a==='preview'){ P.card='preview'; pDraw(); ask('This will '+r.acts.join(' and ').toLowerCase()+'.'); return; }
+    else if(a==='preview'){ P.from=P.info?'info':'offer'; P.card='preview'; pDraw(); ask(P.info ? "Here's what's saved." : 'This will '+r.acts.map(t=>t.replace(' (demo)','')).join(' and ').toLowerCase()+'.'); return; }
     else if(a==='back') P.card='offer';
     else if(a==='close'){ P.card=null; P.why=false;
       // Declining at the entrance must not leave the operator stuck: say so, then carry on into the field
       if(P.phase==='arrived'){ P.msg='No problem, I won\'t change anything. Heading in.'; P.src='The pin stays on the map if you change your mind.'; pDraw(); speak(P.msg, 'orb2'); later(()=>{ if(P.phase==='arrived' && !P.card) toBoundary(); }, 2500); return; } }
-    else if(a==='apply'){ P.applied[P.rid]=true; P.card='applied'; pToast({text:'Applied: '+r.acts.join(', '),undo:true}); pDraw(); ask('Done. '+r.acts.length+' settings applied.'); return; }
+    else if(a==='apply'){ P.applied[P.rid]=true; P.card='applied'; pToast({text:'Routine applied in demo · '+r.acts.length+' actions',undo:true}); pDraw(); ask('Done. '+r.acts.length+' settings applied.'); return; }
     else if(a==='undo'){ P.applied[P.rid]=false; pToast({text:'Reverted · settings are back to how they were'});
       // At the entrance, bring the offer back so they can try again or decline (Not now carries on)
       if(P.phase==='arrived'){ P.card='offer'; P.why=false; pDraw(); ask('Okay, I put it back. Want to try it again?'); return; }
@@ -883,7 +893,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
     else if(a==='scope-loc') P.scope='loc';
     else if(a==='scope-any') P.scope='any';
     else if(a==='save'){ const v=(document.getElementById('pnm')||{}).value; P.name=(v||'').trim()||'Field setup'; R.B.name=P.name; P.saved=true; P.card=null; P.msg=null; pToast({text:'Saved to your profile · '+(P.scope==='loc'?'this location':'any field with Seeder X')}); speak("Saved. I'll offer it next time you're here with Seeder X.", null); }
-    else if(a==='return'){ if(!P.saved){ P.saved=true; R.B.name=P.name; } if(!document.getElementById('v-pins').classList.contains('on')){ show('pins'); } P.phase='boundary'; P.rid='B'; P.why=false; P.card='offer'; ask('Welcome back to the south boundary. Use your field setup?'); }
+    else if(a==='return'){ if(!P.saved){ P.saved=true; R.B.name=P.name; } if(!document.getElementById('v-pins').classList.contains('on')){ show('pins'); } P.phase='boundary'; P.rid='B'; P.why=false; P.info=false; P.from='offer'; P.card='offer'; ask('Welcome back to the south boundary. Use your field setup?'); }
     pDraw();
   }
 
@@ -910,7 +920,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
 
   document.addEventListener('click', e=>{
     const pp = e.target.closest('[data-p]'); if(pp){ pAct(pp.dataset.p); return; }
-    const pin = e.target.closest('[data-pin]'); if(pin){ P.rid=pin.dataset.pin; P.card='offer'; P.why=false; P.toast=null; pDraw(); return; }
+    const pin = e.target.closest('[data-pin]'); if(pin){ P.rid=pin.dataset.pin; P.card='offer'; P.info=(P.rid==='B'); P.from='offer'; P.why=false; P.toast=null; pDraw(); return; }
     const n = e.target.closest('[data-note]');
     if(n && n.dataset.note==='play'){ const was=state.voice; state.voice=true; speak("Hey, it's Jari. The left rear tire looked low when I parked. Worth a check before you go.", null, null, {pitch:0.8}); state.voice=was; return; }
     if(n){ if(n.dataset.note==='ok') resolveNote('✓ Marked checked · logged for fleet manager'); else document.getElementById('m-report').classList.add('on'); return; }

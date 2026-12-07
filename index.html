@@ -1043,6 +1043,11 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
   function setWiz(open){ wiz.classList.toggle('open', open); gearBtn.setAttribute('aria-expanded', open); if(open) document.getElementById('wizClose').focus(); }
   gearBtn.addEventListener('click', ()=>setWiz(!wiz.classList.contains('open')));
   document.getElementById('wizClose').addEventListener('click', ()=>{ setWiz(false); gearBtn.focus(); });
+  // a click outside the drawer only closes it, so it can't also press something in the cab by accident
+  window.addEventListener('click', e=>{
+    if(!wiz.classList.contains('open') || wiz.contains(e.target) || gearBtn.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation(); setWiz(false);
+  }, true);
   document.addEventListener('keydown', e=>{
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'');
     if(e.key==='Escape' && wiz.classList.contains('open')){ setWiz(false); gearBtn.focus(); }

@@ -15,12 +15,12 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:#e9ebe4;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
   .page{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
-  .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 auto 12px}
   .top h1{font-size:20px;margin:0;font-weight:700}
   .top p{margin:0;color:var(--muted);font-size:14px}
 
   /* Stage */
-  .stage{display:block}
+  .stage{display:block;margin:0 auto}
   .cab{background:#2b2f31;border-radius:22px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
   .screenWrap{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:12px;background:#111}
   .screen{position:absolute;left:0;top:0;width:1000px;height:625px;transform-origin:0 0;color:var(--ink)}
@@ -51,8 +51,10 @@
   .wizHead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
   .wizHead h3{flex:1}
   .wizClose{border:1px solid #d5d8cf;background:#fafaf7;border-radius:8px;width:32px;height:32px;font:inherit;font-size:16px;cursor:pointer}
-  .gear{position:fixed;top:10px;right:10px;z-index:40;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.6);color:#6b7166;font-size:17px;line-height:1;cursor:pointer;opacity:.45}
-  .gear:hover,.gear:focus-visible{opacity:1}
+  .gear{position:fixed;top:10px;right:10px;z-index:40;width:34px;height:34px;border-radius:50%;border:1px solid rgba(35,39,42,.28);background:#fff;color:var(--ink);font-size:17px;line-height:1;cursor:pointer}
+  .gear:hover,.gear:focus-visible{border-color:var(--ink)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gear{background:#2b2f31;color:#f2f2ee;border-color:rgba(255,255,255,.3)}:root:not([data-theme="light"]) .gear:hover{border-color:#f2f2ee}}
+  :root[data-theme="dark"] .gear{background:#2b2f31;color:#f2f2ee;border-color:rgba(255,255,255,.3)}:root[data-theme="dark"] .gear:hover{border-color:#f2f2ee}
   .themeBtn{right:52px;width:auto;border-radius:17px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
   .wizKbd{font-size:12px;color:var(--muted);margin:0 0 10px}
   .wizard h3{margin:0 0 4px;font-size:15px}
@@ -133,7 +135,7 @@
   .btn.pri{background:var(--ink);color:#fff}
   .btn.amb{background:var(--amber);border-color:var(--amber)}
   .btn small{display:block;font-size:13px;font-weight:500;opacity:.7}
-  .say{font-size:14px;color:var(--muted);margin-top:10px}
+  .say{font-size:14px;color:var(--ink2);margin-top:10px}
   .side{display:flex;flex-direction:column;gap:14px}
   .card{background:#fff;border-radius:14px;padding:16px 18px}
   .card h4{margin:0 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -214,7 +216,7 @@
   .vnote{font-size:12px;color:var(--muted);margin:6px 0 0}
   .modal.wide{width:900px}
   .eodGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:10px 0 16px}
-  .lbl{font-weight:700;font-size:15px !important;letter-spacing:.06em;text-transform:uppercase;color:var(--muted) !important;margin:0 0 8px !important}
+  p.lbl{font-weight:700;font-size:15px !important;letter-spacing:.06em;text-transform:uppercase;color:var(--muted) !important;margin:0 0 8px !important}
   ul.sum{margin:0 0 8px;padding-left:22px;font-size:17px;line-height:1.45}
   ul.sum li.open{color:#a1461f}
   .tiny{font-size:14px !important;color:var(--muted) !important}
@@ -520,7 +522,18 @@
 (function(){
   // ---------- scaling ----------
   const wrap = document.getElementById('wrap'), screen = document.getElementById('screen');
-  function fit(){ screen.style.transform = 'scale(' + (wrap.clientWidth/1000) + ')'; }
+  // Fit the cab to the window's height as well as its width, so the screen and the key reader
+  // are both visible without scrolling (e.g. an iPad in landscape). Repeat a few times because
+  // the key row can wrap onto two lines when the cab gets narrower.
+  const stage = document.querySelector('.stage'), cab = document.querySelector('.cab'), topBar = document.querySelector('.top');
+  function fit(){
+    for(let i=0;i<3;i++){
+      const aroundScreen = cab.getBoundingClientRect().bottom + window.scrollY - wrap.offsetHeight; // title, cab frame and key row
+      const screenH = window.innerHeight - aroundScreen - 12;
+      stage.style.maxWidth = topBar.style.maxWidth = (Math.max(560, screenH*1.6) + 28) + 'px';
+    }
+    screen.style.transform = 'scale(' + (wrap.clientWidth/1000) + ')';
+  }
   window.addEventListener('resize', fit); fit();
 
   // ---------- data ----------

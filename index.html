@@ -166,7 +166,7 @@
   #ps .pchip.t{background:#f2b01e;color:#23272a}
   #ps .op{font-size:17px}
   #ps svg.pmap{position:absolute;left:0;top:56px}
-  #ps .pcard{position:absolute;left:866px;top:76px;width:380px;background:#f5f4ee;border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:2;animation:pin .18s ease-out}
+  #ps .pcard{position:absolute;left:834px;top:76px;width:412px;background:#f5f4ee;border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:2;animation:pin .18s ease-out}
   @keyframes pin{from{opacity:.4;transform:translateX(12px)}}
   #ps .pcard h2{margin:0 0 4px;font-size:32px;line-height:1.1;font-weight:700}
   #ps .pcap{display:flex;align-items:center;gap:6px;font-size:16px;color:#4a5055;margin-bottom:8px;font-weight:600}
@@ -820,7 +820,7 @@
   const IC={
     ok:'<svg width="24" height="24" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#2f6b3a"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     info:'<svg width="24" height="24" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#3b6a93"/><rect x="10.8" y="10" width="2.4" height="8" rx="1" fill="#fff"/><circle cx="12" cy="6.8" r="1.6" fill="#fff"/></svg>',
-    pin:'<svg width="18" height="22" viewBox="-18 -42 36 44"><path d="M0 0C-4-10-17-20-17-34a17 17 0 1 1 34 0C17-20 4-10 0 0Z" fill="#f2b01e" stroke="#23272a" stroke-width="3"/><circle cy="-34" r="6" fill="#23272a"/></svg>'
+    pin:'<svg width="16" height="23" viewBox="-19.5 -54 39 56" style="flex:none"><path d="M0 0C-4-10-17-20-17-34a17 17 0 1 1 34 0C17-20 4-10 0 0Z" fill="#f2b01e" stroke="#23272a" stroke-width="3"/><circle cy="-34" r="6" fill="#23272a"/></svg>'
   };
   const R={
     A:{name:"Enter Field",acts:["Engage 4WD","Turn on differential lock"],ctx:"Field 7 · East entrance · Seeder X",x:640,y:300},
@@ -891,7 +891,7 @@ ${route}${tractorSvg(pos[0],pos[1],pos[2])}${conn}${pinSvg('A',on==='A')}${P.sav
       (P.card?`<div class="pcard">${cap}${pCard()}<div class="psay">${sayHtml(cardKey())}</div></div>`:'')+
       (!P.card && P.msg ? `<div class="pbubble"><div class="orb${P.talk?' talk':''}" id="orb2"><i></i><i></i><i></i><i></i></div><div><p>${P.msg}</p><div class="src">${P.src||''}</div></div></div>`:'')+
       (!state.noteDone && !P.card ? `<div class="pnoteCard"><h4>Handover note · Jari</h4><p>Left rear tire looked low.</p><div class="noteBtns"><button class="p" data-note="ok">Checked ✓</button><button data-note="report">Report</button></div></div>` : '')+
-      `<button class="peod" data-go="eod">End of day</button>`;
+      (P.card ? '' : `<button class="peod" data-go="eod">End of day</button>`); // hidden while a routine card is open, so they don't overlap
   }
   function pToast(t){ P.toast=t; later(()=>{ P.toast=null; pDraw(); }, 6000); }
   function setT(x,y,r){ const t=document.getElementById('trk'), rr=document.getElementById('trkRot'); if(!t) return; t.style.transform=`translate(${x}px,${y}px)`; rr.style.transform=`rotate(${r}deg)`; }
